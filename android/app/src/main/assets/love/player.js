@@ -203,6 +203,13 @@ async function start() {
       const fs = module.ZompaFS;
       fs.writeFile('/game.love', bytes);
       fs.mkdir(bridgeDirectory);
+      if (launch.get('finale') === '1') {
+        let sequence = 0;
+        fs.createDevice(bridgeDirectory, 'final-action', null, byte => {
+          const action = byte === 81 ? 'quit' : byte === 78 ? 'new' : null;
+          if (action && !isPaused && !exiting) document.title = 'zompa-final:' + action + ':' + ++sequence;
+        });
+      }
       fs.writeFile(`${bridgeDirectory}/mode`, mode);
       if (pendingMatch !== undefined) {
         fs.writeFile(`${bridgeDirectory}/match`, pendingMatch);

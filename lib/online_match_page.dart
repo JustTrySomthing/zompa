@@ -389,6 +389,9 @@ class _OnlineMatchPageState extends State<OnlineMatchPage>
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Couldn’t send a rematch invite. Try again.');
+        if (_game != null && _hasFinalActions(_game!)) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_error!)));
+        }
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -744,6 +747,9 @@ class _OnlineMatchPageState extends State<OnlineMatchPage>
     );
   }
 
+  bool _hasFinalActions(GameRelease game) =>
+      game.id == 'fortress-badlands' && game.build >= 143;
+
   bool _usesGameFeedback(GameRelease game) =>
       game.id == 'drop-four' && game.build >= 21;
 
@@ -773,6 +779,17 @@ class _OnlineMatchPageState extends State<OnlineMatchPage>
         matchPages: match.invite.longTurns ? match.sdkTurnPages() : null,
         opponentName: opponent,
         onTurn: _submitTurn,
+        onFinalAction: (action) {
+          final current = _match;
+          if (current == null || !current.finished || _sending || _chatOpen) return;
+          if (action == 'quit') {
+            Navigator.pop(context);
+          } else if (_incomingRematch case final id?) {
+            _openRematch(id, accept: true);
+          } else {
+            _rematch(current);
+          }
+        },
       );
       if (inGameFeedback) {
         return Semantics(container: true, label: status, child: player);
@@ -1061,7 +1078,9 @@ class _OnlineMatchPageState extends State<OnlineMatchPage>
                             fit: StackFit.expand,
                             children: [
                               _arena(context, match, _game!),
-                              if (showResult)
+                              if (showResult && match.finished && _hasFinalActions(_game!))
+                                const SizedBox.shrink()
+                              else if (showResult)
                                 if (!match.finished ||
                                     !_celebration.isAnimating)
                                   if (_usesGameFeedback(_game!))

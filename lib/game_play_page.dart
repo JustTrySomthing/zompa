@@ -69,11 +69,11 @@ class _GamePlayPageState extends State<GamePlayPage> {
     }
   }
 
-  Future<void> _newGame() async {
+  Future<void> _newGame({bool finished = false}) async {
     if (_leaving) return;
     setState(() => _leaving = true);
     try {
-      final confirmed = await showDialog<bool>(
+      final confirmed = finished || (await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
           scrollable: true,
@@ -90,8 +90,8 @@ class _GamePlayPageState extends State<GamePlayPage> {
             ),
           ],
         ),
-      );
-      if (!mounted || confirmed != true) return;
+      ) == true);
+      if (!mounted || !confirmed) return;
       // Finish the old player's save before reopening the same mode fresh.
       // Fresh launch clears only that slot, after the new runtime loads it.
       await _player.currentState?.leave(quit: false);
@@ -187,6 +187,14 @@ class _GamePlayPageState extends State<GamePlayPage> {
                 child: widget.game != null
                     ? LoveGameView.official(
                         key: _player,
+                        onFinalAction: (action) {
+                          if (_leaving || _paused || _reading) return;
+                          if (action == 'new') {
+                            _newGame(finished: true);
+                          } else {
+                            _leave(quit: true, wasPaused: false);
+                          }
+                        },
                         fresh: _fresh,
                         game: widget.game!,
                         mode: widget.mode,

@@ -17,6 +17,7 @@ class LoveGameView extends StatefulWidget {
     this.fresh = false,
     this.match,
     this.matchPages,
+    this.onFinalAction,
     this.onMove,
     this.onTurn,
     this.opponentName,
@@ -32,6 +33,7 @@ class LoveGameView extends StatefulWidget {
       fresh = false,
       match = null,
       matchPages = null,
+      onFinalAction = null,
       onMove = null,
       onTurn = null,
       opponentName = null;
@@ -41,6 +43,7 @@ class LoveGameView extends StatefulWidget {
   final bool fresh;
   final String? match, opponentName;
   final List<String>? matchPages;
+  final ValueChanged<String>? onFinalAction;
   final ValueChanged<int>? onMove;
   final ValueChanged<String>? onTurn;
   final bool paused;
@@ -222,6 +225,10 @@ class LoveGameViewState extends State<LoveGameView>
         _sentPages = const [];
         _pageSyncFailed = false;
         channel.setMethodCallHandler((call) async {
+          if (mounted && !widget.paused && call.method == 'finalAction' &&
+              (call.arguments == 'quit' || call.arguments == 'new')) {
+            widget.onFinalAction?.call(call.arguments as String);
+          }
           if (mounted &&
               !widget.paused &&
               call.method == 'move' &&

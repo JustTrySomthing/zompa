@@ -244,7 +244,8 @@ final class LovePlayer implements PlatformView {
                     archive = verified.file();
                     instructions = help;
                     originHost = host;
-                    start(context, mode, save, build);
+                    start(context, mode, save, build, "fortress-badlands".equals(args.get("id"))
+                        && args.get("build") instanceof Integer gameBuild && gameBuild >= 143);
                 });
             } catch (Exception ignored) {
                 main.post(() -> showMessage("Couldn’t open this game. Reinstall it and try again."));
@@ -430,7 +431,7 @@ final class LovePlayer implements PlatformView {
     }
 
     @SuppressWarnings("deprecation")
-    private void start(Context context, String mode, String save, int build) {
+    private void start(Context context, String mode, String save, int build, boolean finale) {
         WebView view;
         try {
             view = new WebView(context);
@@ -457,7 +458,12 @@ final class LovePlayer implements PlatformView {
             }
 
             @Override public void onReceivedTitle(WebView view, String title) {
-                if (web != view || leaving == null) return;
+                if (web != view) return;
+                if (finale && leaving == null && !paused && title != null) {
+                    if (title.startsWith("zompa-final:quit:")) channel.invokeMethod("finalAction", "quit");
+                    if (title.startsWith("zompa-final:new:")) channel.invokeMethod("finalAction", "new");
+                }
+                if (leaving == null) return;
                 if ("zompa-save:ok".equals(title)) finishLeave(true);
                 else if ("zompa-save:error".equals(title)) finishLeave(false);
             }
@@ -538,7 +544,7 @@ final class LovePlayer implements PlatformView {
         });
         container.removeAllViews();
         container.addView(view, new FrameLayout.LayoutParams(-1, -1));
-        view.loadUrl("https://" + originHost + "/?mode=" + mode
+        view.loadUrl("https://" + originHost + "/?mode=" + mode + (finale ? "&finale=1" : "")
             + (save.isEmpty() ? "" : "&save=" + save + "&build=" + build));
         if (paused) view.onPause();
     }

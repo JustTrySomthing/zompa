@@ -1,5 +1,5 @@
 {
-  "version": "0.5.56",
-  "build": 65,
-  "notes": "Start a new solo or Pass & Play game from the pause menu, with confirmation before replacing the current match."
+  "version": "0.5.57",
+  "build": 66,
+  "notes": "Quit or start a new game from the Fortress Siege result screen, including online rematches."
 }
